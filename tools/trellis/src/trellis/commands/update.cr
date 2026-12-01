@@ -27,8 +27,10 @@ module Trellis
         Trellis keeps the old build until you restart it; update never restarts it.
 
         Releases install through #{INSTALL_SCRIPT_URL}
-        --local runs the checkout's bin/package, which signs with the "Trellis
-        Release Signing" identity from 1Password and may ask you to approve it.
+        --local runs the checkout's bin/package, which signs with the release
+        identity from 1Password and may ask you to approve it. It finds the
+        identity through TRELLIS_SIGNING_OP_ACCOUNT and TRELLIS_SIGNING_OP_ITEM
+        ('op://<vault>/<item>'), set in your own shell profile.
         Exits with the installer's or the packager's exit code when either fails.
         TEXT
 

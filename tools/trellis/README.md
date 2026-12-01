@@ -55,7 +55,9 @@ installs that release, and `--preview` and `--force` pass through to
 `install.sh`. `trellis update --local [PATH]` packages a checkout (PATH, else
 the repository the working directory is in) with its `bin/package --local`,
 which signs through 1Password, and installs the archive with that checkout's
-`install.sh --from`. Neither restarts the app; a running Trellis keeps the
+`install.sh --from`. Signing needs `TRELLIS_SIGNING_OP_ACCOUNT` and
+`TRELLIS_SIGNING_OP_ITEM` (`op://<vault>/<item>`) set in your own shell
+profile; without them the packager refuses with exit 2. Neither restarts the app; a running Trellis keeps the
 old build until it is restarted. `update` has no `--json` output, and when
 the installer or the packager fails it exits with that program's exit code.
 

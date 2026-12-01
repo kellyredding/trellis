@@ -116,6 +116,13 @@ included: it runs that checkout's `bin/package --local`, then its
 identity from 1Password, and `install.sh` refuses anything signed otherwise,
 so an ad-hoc build never replaces an installed Trellis.
 
+Signing reads the identity from 1Password through two variables you set in
+your own shell profile, `TRELLIS_SIGNING_OP_ACCOUNT` (the account's sign-in
+address or ID) and `TRELLIS_SIGNING_OP_ITEM` (`op://<vault>/<item>`). Trellis
+has no defaults for them and the repository names no account, vault or item;
+without them packaging refuses (exit 2) before it builds anything.
+`bin/package --local --sign adhoc` needs neither.
+
 Releases are built and published from a Mac with `bin/release`; see
 `release-notes/`.
 

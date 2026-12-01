@@ -49,7 +49,18 @@ macOS ties the Accessibility grant to the app's signature. **Never sign ad
 hoc** for anything installed. Development installs go through the signed
 package path (`trellis update --local`), not a symlink
 to an Xcode build, or each rebuild can silently revoke the grant and ⌃S stops
-working with no error.
+working with no error. Releases are signed with one self-signed identity (its
+certificate's common name is `Trellis Release Signing`) kept in 1Password,
+which Kelly approves. Agents never run `bin/signing-identity create`; Kelly
+does.
+
+Signing reads the identity's 1Password account and item from
+`TRELLIS_SIGNING_OP_ACCOUNT` and `TRELLIS_SIGNING_OP_ITEM` (`op://VAULT/ITEM`),
+which a maintainer sets in their own shell profile. **Neither has a default,
+and none may be added**: this public repository names no account, vault or
+item. Without them `bin/package` (signing with op), `bin/release`,
+`sign-app.sh op` and `bin/signing-identity` refuse with exit 2 before doing
+any work. Specs use placeholder values only (`op://<vault>/<item>`).
 
 ## Do not
 
