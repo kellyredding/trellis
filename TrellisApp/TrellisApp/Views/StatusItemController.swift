@@ -7,7 +7,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let menu = NSMenu()
     private var subscriptions: Set<AnyCancellable> = []
-    private var appearanceObservation: NSKeyValueObservation?
     private var shownState: MenuIconState?
 
     init(model: AppModel) {
@@ -22,11 +21,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 DispatchQueue.main.async { MainActor.assumeIsolated { self?.refreshIcon() } }
             }
             .store(in: &subscriptions)
-        appearanceObservation = item.button?.observe(\.effectiveAppearance) { [weak self] _, _ in
-            DispatchQueue.main.async {
-                MainActor.assumeIsolated { self?.item.button?.needsDisplay = true }
-            }
-        }
     }
 
     private func refreshIcon() {
