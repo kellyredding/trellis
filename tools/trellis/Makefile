@@ -8,9 +8,13 @@ BINDIR       ?= $(TRELLIS_ROOT)/bin
 LINKDIR      ?= $(HOME)/.local/bin
 BUILDDIR     ?= build
 
+# ReleaseKit's test marker, as in the root Makefile, for a make run here.
+export RK_SANDBOX = 1
+
 # The linker takes the binary's minimum macOS from this. Unset, it is the
 # building Mac's own version, and older Macs refuse to start the CLI.
-export MACOSX_DEPLOYMENT_TARGET = 15.0
+# bin/package sets it from RK_MIN_MACOS, and that wins.
+export MACOSX_DEPLOYMENT_TARGET ?= 15.0
 
 test:
 	crystal spec
@@ -40,12 +44,18 @@ build:
 	sh -c "$$(sed 's/^cc /cc -arch x86_64 /' $(BUILDDIR)/link-x86_64.sh)"
 	lipo -create -output $(BUILDDIR)/trellis $(BUILDDIR)/trellis-arm64 $(BUILDDIR)/trellis-x86_64
 
-# Two compilations on purpose: `check` runs the specs against the dev binary,
-# `build` produces the optimized one that is installed.
-install: check build
-	install -d $(BINDIR) $(LINKDIR)
-	install -m 755 $(BUILDDIR)/trellis $(BINDIR)/trellis
-	ln -sfn $(BINDIR)/trellis $(LINKDIR)/trellis
+# ReleaseKit's guard comes first, refusing an agent an install over the live
+# one, with check and build as recipe lines after it, never prerequisites,
+# which make -j would start beside it. Two compilations on purpose: `check`
+# runs the specs against the dev binary, `build` produces the optimized one.
+install:
+	@../../vendor/ReleaseKit/scripts/install-guard --live '~/.trellis' trellis "$(BINDIR)" "$(LINKDIR)"
+	$(MAKE) check
+	$(MAKE) build
+	install -d "$(BINDIR)" "$(LINKDIR)"
+	install -m 755 $(BUILDDIR)/trellis "$(BINDIR)/.trellis.new"
+	mv -f "$(BINDIR)/.trellis.new" "$(BINDIR)/trellis"
+	ln -sfn "$(BINDIR)/trellis" "$(LINKDIR)/trellis"
 	@echo "installed $(BINDIR)/trellis"
 	@echo "linked    $(LINKDIR)/trellis"
 

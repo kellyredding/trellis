@@ -319,8 +319,9 @@ describe "the disclosure audit" do
     script.should_not match(/berth/i)
   end
 
-  it "runs as part of make check" do
-    File.read(File.join(REPO, "Makefile"))
-      .should match(/^check: +cli-check\n\t\.\/scripts\/check-disclosure\.sh$/m)
+  it "runs first in make check" do
+    makefile = File.read(File.join(REPO, "Makefile"))
+    makefile.should match(/^audit:\n\t\.\/scripts\/check-disclosure\.sh$/m)
+    makefile.should match(/^check: audit$/m)
   end
 end
