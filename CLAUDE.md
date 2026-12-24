@@ -18,8 +18,10 @@ that touches it changes the contract and both sides in the same commit.
   `development`. Never commit on `main`, not even a version bump.
 - **No pull requests and no review loop** in this repository. That is a
   deliberate exception to the general git workflow; do not open PRs here.
-- Kelly releases with `bin/release`. **Agents never tag, publish or push a
-  release.**
+- Kelly releases with `bin/release`; any agent may run it with `--dry-run` and
+  show the description. It refuses an agent's real release without Kelly's word
+  naming the app, or approval of that version's notes, relayed by the project's
+  lead (see `bin/release --help`). **No other agent tags or publishes.**
 - The version lives only in `VERSION`. The CLI reads it at compile time and
   `bin/package` stamps it into the app; never type a version anywhere else.
 
