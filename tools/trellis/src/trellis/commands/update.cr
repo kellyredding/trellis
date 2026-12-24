@@ -18,9 +18,10 @@ module Trellis
       end
 
       # Once the helper's doctor has ended, bash execs this program again with
-      # Doctor::ENTRY and the helper's status.
-      def doctor : Int32
-        hand_over(["doctor", "--own-checks", Doctor::ENTRY, "Trellis", program])
+      # Doctor::ENTRY and the helper's status; given --json, it runs that as a
+      # child and prints both parts as JSON.
+      def doctor(words : Array(String)) : Int32
+        hand_over(["doctor", "--own-checks", Doctor::ENTRY, "Trellis", program] + words)
       end
 
       private def program : String

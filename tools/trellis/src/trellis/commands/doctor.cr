@@ -23,8 +23,9 @@ module Trellis
         config reload worked.
 
         Exits 1 when a check is off. The app not running, or keeping its last
-        good config after a failed reload, is a warning. For JSON, ask
-        `trellis status --json` and `trellis config validate --json`.
+        good config after a failed reload, is a warning.
+
+        --json    The same checks as one JSON object, with the same exit code
         TEXT
 
       enum Level
@@ -39,10 +40,7 @@ module Trellis
         args = Args.parse(argv)
         Support.help(args, HELP).try { |code| return code }
         args.at_most(0)
-        if args.json?
-          raise UsageError.new("doctor has no --json output; use `trellis status --json` and `trellis config validate --json`")
-        end
-        Update.doctor
+        Update.doctor(args.json? ? ["--json"] : [] of String)
       end
 
       # Run once ReleaseKit's check has ended, given its status, which stands
@@ -50,6 +48,7 @@ module Trellis
       def own_checks(status : Int32) : Int32
         checks = config_checks + app_checks
         STDOUT.puts
+        # ReleaseKit's line form, which `doctor --json` is made from.
         checks.each { |check| STDOUT.puts "#{check.level.to_s.downcase.ljust(4)} #{tilde(check.text)}" }
         return status unless status.zero?
         checks.any?(&.level.off?) ? ExitCode::FAILED : ExitCode::OK

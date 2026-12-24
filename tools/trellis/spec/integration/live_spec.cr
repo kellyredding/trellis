@@ -392,13 +392,55 @@ describe "trellis doctor's own checks" do
   end
 end
 
-describe "trellis doctor" do
-  it "refuses --json, naming the commands that have it" do
+# A copy of the binary with a stand-in helper beside it, whose one check is ok.
+private def binary_beside_helper(sandbox : SpecHelper::Sandbox) : String
+  bin = sandbox.root / "bin"
+  Dir.mkdir_p(bin.to_s)
+  File.copy(SpecHelper::BINARY, (bin / "trellis").to_s)
+  File.write((bin / "releasekit-update").to_s, <<-SH, perm: 0o755)
+    #!/bin/bash
+    if [ "$1" = --start-check ]; then echo "releasekit-update starts"; exit 0; fi
+    echo "ok   the install"
+    SH
+  (bin / "trellis").to_s
+end
+
+# The plain doctor's lines as the checks its JSON holds, the helper's first.
+private def doctor_checks(stdout : String) : JSON::Any
+  checks = stdout.lines.reject(&.empty?).map_with_index do |line, index|
+    level, detail = line.split(' ', 2)
+    {"part" => index.zero? ? "install" : "app", "level" => level, "detail" => detail.lstrip}
+  end
+  JSON.parse(checks.to_json)
+end
+
+describe "trellis doctor --json" do
+  it "prints the install's checks and Trellis's own as one object, ok when none is off" do
     SpecHelper.sandbox do |sandbox|
-      result = SpecHelper.run(sandbox, ["doctor", "--json"])
-      result.exit_code.should eq(2)
-      result.json["code"].should eq("usage")
-      result.stderr.should contain("trellis status --json")
+      binary = binary_beside_helper(sandbox)
+      plain = SpecHelper.run(sandbox, ["doctor"], binary: binary)
+      result = SpecHelper.run(sandbox, ["doctor", "--json"], binary: binary)
+      plain.exit_code.should eq(0)
+      result.exit_code.should eq(0)
+      result.stderr.should eq("")
+      result.json.as_h.reject("checks").should eq(JSON.parse(%({"schema": 1, "app": "Trellis", "ok": true})).as_h)
+      result.json["checks"].should eq(doctor_checks(plain.stdout))
+      result.json["checks"].as_a.map(&.["part"].as_s).uniq!.should eq(["install", "app"])
+    end
+  end
+
+  it "exits as the plain doctor does when one of Trellis's own checks is off" do
+    SpecHelper.sandbox do |sandbox|
+      sandbox.write_config("version: 2\n")
+      binary = binary_beside_helper(sandbox)
+      plain = SpecHelper.run(sandbox, ["doctor"], binary: binary)
+      result = SpecHelper.run(sandbox, ["doctor", "--json"], binary: binary)
+      plain.exit_code.should eq(1)
+      result.exit_code.should eq(1)
+      result.json["ok"].should eq(false)
+      result.json["checks"].should eq(doctor_checks(plain.stdout))
+      off = result.json["checks"].as_a.select { |check| check["level"] == "off" }
+      off.map(&.["part"]).should eq(["app"])
     end
   end
 end

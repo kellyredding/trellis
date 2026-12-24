@@ -65,13 +65,13 @@ module SpecHelper
 
   def run(sandbox : Sandbox, args : Array(String),
           extra_env : Hash(String, String?) = {} of String => String?,
-          chdir : String? = nil) : Result
+          chdir : String? = nil, binary : String = BINARY) : Result
     unless File::Info.executable?(BINARY)
       raise "trellis is not built at #{BINARY}; run `make dev` first"
     end
     stdout = IO::Memory.new
     stderr = IO::Memory.new
-    status = Process.run(BINARY, args, env: sandbox.env.merge(extra_env),
+    status = Process.run(binary, args, env: sandbox.env.merge(extra_env),
       output: stdout, error: stderr, chdir: chdir)
     Result.new(stdout.to_s, stderr.to_s, status.exit_code? || 128 + (status.exit_signal?.try(&.value) || 0))
   end

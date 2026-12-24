@@ -19,7 +19,7 @@ config from `config/starter.json`, both read at compile time.
 
 ## Commands
 
-Every command except `update` and `doctor` takes `--json`. On failure the message goes to
+Every command except `update` takes `--json`. On failure the message goes to
 stderr, and with `--json` the failure is also printed on stdout as
 `{"ok": false, "error", "code", …}`.
 
@@ -42,8 +42,18 @@ ordered list; `bindings list` prints the bindings under their groups.
 **Health:** `doctor`, `version`, `update`. `doctor` first runs ReleaseKit's
 check of the install against the record `install.sh` leaves at
 `~/.trellis/installed-manifest.json`, then its own checks of the config and
-the running app. For JSON, use `trellis status --json` and
-`trellis config validate --json`.
+the running app. `doctor --json` prints the same checks as one JSON object,
+with the same exit code, and `ok` is true exactly when that is 0:
+
+```json
+{"schema": 1, "app": "Trellis", "ok": false, "checks": [
+  {"part": "install", "level": "ok", "detail": "…"},
+  {"part": "app", "level": "off", "detail": "…"}]}
+```
+
+`part` is `install` for ReleaseKit's check and `app` for Trellis's own, and
+`level` is `ok`, `info`, `warn` or `off`. A check that couldn't be made is
+`off` and carries `"checked": false`.
 
 Run `trellis <command> --help` for each command's options.
 

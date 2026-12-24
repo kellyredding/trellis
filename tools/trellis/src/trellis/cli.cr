@@ -6,7 +6,7 @@ module Trellis
       trellis — keyboard window layout for macOS
 
       Usage: trellis <command> [options]
-      Every command but update and doctor takes --json.
+      Every command but update takes --json.
 
       Live (talk to the Trellis app):
         status                          App version, Accessibility, layout mode, config

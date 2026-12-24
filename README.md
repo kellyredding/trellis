@@ -66,7 +66,7 @@ trellis bind c centred               # ⌃S c now centres the focused window
 trellis resolve "l l"                # what a chord does, and whether it waits
 ```
 
-Every command except `update` and `doctor` takes `--json`.
+Every command except `update` takes `--json`.
 
 ## Config
 
