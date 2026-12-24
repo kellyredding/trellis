@@ -5,7 +5,8 @@ module Trellis
     USAGE = <<-TEXT
       trellis — keyboard window layout for macOS
 
-      Usage: trellis <command> [options]      (every command but update takes --json)
+      Usage: trellis <command> [options]
+      Every command but update and doctor takes --json.
 
       Live (talk to the Trellis app):
         status                          App version, Accessibility, layout mode, config
@@ -45,6 +46,12 @@ module Trellis
       TEXT
 
     def run(argv : Array(String)) : NoReturn
+      # Before anything reads the words: an update's are ReleaseKit's, and the
+      # doctor's own checks are called back with a status.
+      case argv.first?
+      when "update"                then exit(Commands::Update.run(argv[1..]))
+      when Commands::Doctor::ENTRY then exit(Commands::Doctor.own_checks(argv[1]?.try(&.to_i?) || ExitCode::FAILED))
+      end
       exit(dispatch(argv))
     end
 
@@ -63,8 +70,6 @@ module Trellis
           ExitCode::OK
         when "version", "--version", "-V"
           Commands::Version.run(rest)
-        when "update"
-          Commands::Update.run(rest)
         when "doctor"
           Commands::Doctor.run(rest)
         when "status", "screens", "windows", "place", "screen", "chord", "reload"

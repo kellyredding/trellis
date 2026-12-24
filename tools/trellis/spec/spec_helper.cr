@@ -1,6 +1,5 @@
 require "spec"
 require "file_utils"
-require "digest/sha256"
 
 # Reach the library without running the program. Integration examples run
 # the built binary instead: exit codes and streams are only observable from
@@ -49,56 +48,7 @@ module SpecHelper
         "TRELLIS_SOCKET"      => nil,
         "TRELLIS_BINARY"      => nil,
         "TRELLIS_SKIP_CLI"    => nil,
-        # A missing lsregister, unless an example writes a fake there.
-        "TRELLIS_APPLICATIONS_DIR" => applications.to_s,
-        "TRELLIS_LSREGISTER"       => lsregister.to_s,
       } of String => String?
-    end
-
-    def applications : Path
-      @root / "Applications"
-    end
-
-    def lsregister : Path
-      @root / "lsregister"
-    end
-
-    # An installed Trellis.app as install.sh leaves one, unsigned, with the
-    # given build commit stamped into its Info.plist (none when nil).
-    def install_app(commit : String?, version : String = "0.1.0") : Path
-      app = applications / "Trellis.app"
-      Dir.mkdir_p(app / "Contents")
-      stamp = commit ? "<key>TrellisBuildCommit</key><string>#{commit}</string>" : ""
-      File.write(app / "Contents" / "Info.plist", <<-PLIST)
-        <?xml version="1.0" encoding="UTF-8"?>
-        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-        <plist version="1.0"><dict>
-        <key>CFBundleShortVersionString</key><string>#{version}</string>#{stamp}
-        </dict></plist>
-        PLIST
-      app
-    end
-
-    # The installed CLI as a plain file, returning its SHA-256.
-    def install_cli(body : String = "trellis") : String
-      path = @root / "bin" / "trellis"
-      Dir.mkdir_p(path.parent)
-      File.write(path, body)
-      Digest::SHA256.hexdigest(body)
-    end
-
-    def write_manifest(commit : String = "abc123def456", sha256 : String = "00", signer : String = "Trellis Release Signing") : Nil
-      File.write(@root / "installed-manifest.json", <<-JSON)
-        {
-          "version": "0.1.0",
-          "commit": "#{commit}",
-          "dirty": false,
-          "built_at": "2026-11-24T10:00:00Z",
-          "signing": "op",
-          "signer": "#{signer}",
-          "trellis_sha256": "#{sha256}"
-        }
-        JSON
     end
   end
 
@@ -219,23 +169,6 @@ module SpecHelper
     File.write(path, body)
     File.chmod(path, 0o755)
     path
-  end
-
-  # A git repository shaped like a Trellis checkout, whose bin/package and
-  # install.sh are the given stand-ins, so `update --local` never signs or
-  # installs anything. With `trellis: false` it lacks TrellisApp/project.yml.
-  def checkout(sandbox : Sandbox, package : String = "#!/bin/sh\n", install : String = "#!/bin/sh\n",
-               trellis : Bool = true) : Path
-    root = sandbox.root / "checkout"
-    Dir.mkdir_p(root / "tools")
-    Process.run("git", ["init", "-q", root.to_s]).success?.should be_true
-    write_executable(root / "bin" / "package", package)
-    write_executable(root / "install.sh", install)
-    if trellis
-      Dir.mkdir_p(root / "TrellisApp")
-      File.write(root / "TrellisApp" / "project.yml", "name: Trellis\n")
-    end
-    root
   end
 
   # JSON values with every number as a Float64, so `0` equals `0.0`.

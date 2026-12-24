@@ -41,6 +41,7 @@ include vendor/ReleaseKit/releasekit.mk
 RK_INSTALL_TEST_ARGS = --expect .trellis/bin/trellis --expect Applications/Trellis.app \
   --expect .trellis/installed-manifest.json --version-cmd .local/bin/trellis \
   --helper .trellis/bin/releasekit-update --keep .trellis/config.json
+RK_FORWARDER_TEST_ARGS = --app Trellis --doctor tools/trellis/build/trellis
 RK_FULL_CHECK_UNIT = check
 RK_FULL_CHECK_APP = app-check
 RK_FULL_CHECK_INSTALL = install-test
@@ -73,8 +74,8 @@ format: cli-format
 # make -j would start beside the checks that run it.
 check: audit
 	$(MAKE) cli-dev
-	@vendor/ReleaseKit/bin/side-by-side cli-lint cli-test releasekit-check wiring-check
-	@$(RK_GATE_PASSED) cli-check releasekit-check wiring-check
+	@vendor/ReleaseKit/bin/side-by-side cli-lint cli-test releasekit-check wiring-check forwarder-test
+	@$(RK_GATE_PASSED) cli-check releasekit-check wiring-check forwarder-test
 
 app-check:
 	$(MAKE) -C TrellisApp check

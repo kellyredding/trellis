@@ -297,164 +297,82 @@ describe "live commands" do
   end
 end
 
-describe "trellis doctor" do
-  it "reports the config and a missing app without failing" do
+# The own checks alone, as ReleaseKit's forwarder calls them back; the install
+# is releasekit-update's to check, and `make forwarder-test` holds the hand-over.
+describe "trellis doctor's own checks" do
+  it "report the config and a missing app without failing" do
     SpecHelper.sandbox do |sandbox|
-      result = SpecHelper.run(sandbox, ["doctor"])
+      result = SpecHelper.run(sandbox, ["doctor-own-checks", "0"])
       result.exit_code.should eq(0)
-      result.stdout.should contain("trellis #{Trellis::VERSION}")
       result.stdout.should contain("built-in starter")
-      result.stdout.should match(/warn\s+app\s+not running/)
+      result.stdout.should match(/^warn Trellis\.app is not running$/m)
     end
   end
 
-  it "reports the install record install.sh wrote" do
+  it "keep the install check's status when it isn't 0" do
     SpecHelper.sandbox do |sandbox|
-      File.write(sandbox.root / "installed-manifest.json", <<-JSON)
-        {
-          "version": "0.1.0",
-          "commit": "abc123def456",
-          "dirty": true,
-          "built_at": "2026-11-24T10:00:00Z",
-          "signing": "op",
-          "signer": "Trellis Release Signing",
-          "trellis_sha256": "00"
-        }
-        JSON
-      result = SpecHelper.run(sandbox, ["doctor"])
-      result.stdout.should match(/^ok\s+install\s+Trellis 0\.1\.0 \(abc123def456, uncommitted changes\), built /m)
-      result.stdout.should contain("built 2026-11-24T10:00:00Z, signed by Trellis Release Signing\n")
-
-      json = SpecHelper.run(sandbox, ["doctor", "--json"]).json
-      json["install"]["manifest_path"].should eq((sandbox.root / "installed-manifest.json").to_s)
-      json["install"]["manifest"]["commit"].should eq("abc123def456")
+      SpecHelper.run(sandbox, ["doctor-own-checks", "130"]).exit_code.should eq(130)
+      SpecHelper.run(sandbox, ["doctor-own-checks"]).exit_code.should eq(1)
     end
   end
 
-  it "checks the installed app, its signer, the CLI and Launch Services against the record" do
-    SpecHelper.sandbox do |sandbox|
-      sandbox.write_manifest(sha256: sandbox.install_cli)
-      app = sandbox.install_app("abc123def456")
-      SpecHelper.write_executable(sandbox.lsregister, <<-SH)
-        #!/bin/sh
-        echo "path:          #{app} (0x1a2b)"
-        echo "path:          /tmp/build/Debug/Trellis.app (0x3c4d)"
-        echo "path:          /Applications/Other.app (0x5e6f)"
-        SH
-
-      result = SpecHelper.run(sandbox, ["doctor"])
-      result.stdout.should match(/^ok\s+installed app\s+Trellis\.app 0\.1\.0 \(abc123def456\)$/m)
-      result.stdout.should match(/^FAIL\s+app signer\s+Trellis\.app is ad hoc or unsigned/m)
-      result.stdout.should match(/^ok\s+installed cli\s+.*bin\/trellis is the recorded build$/m)
-      result.stdout.should match(/^ok\s+registration\s+Launch Services knows #{Regex.escape(app.to_s)}$/m)
-      result.stdout.should match(/^warn\s+registration\s+another Trellis\.app is registered: \/tmp\/build\/Debug\/Trellis\.app$/m)
-      result.exit_code.should eq(1)
-
-      json = SpecHelper.run(sandbox, ["doctor", "--json"]).json["install"]
-      json["app"]["commit"].should eq("abc123def456")
-      json["app"]["signer"].raw.should be_nil
-      json["cli"]["matches"].should eq(true)
-      json["registered"].as_a.map(&.as_s).should eq([app.to_s, "/tmp/build/Debug/Trellis.app"])
-    end
-  end
-
-  it "fails an installed app or CLI that is not the recorded build" do
-    SpecHelper.sandbox do |sandbox|
-      sandbox.write_manifest(commit: "abc123def456", sha256: "00")
-      sandbox.install_cli
-      sandbox.install_app("999999999999")
-
-      result = SpecHelper.run(sandbox, ["doctor"])
-      result.exit_code.should eq(1)
-      result.stdout.should match(/^FAIL\s+installed app\s+Trellis\.app is from 999999999999, the install record from abc123def456/m)
-      result.stdout.should match(/^FAIL\s+installed cli\s+.* is not the build the install record names/m)
-      result.stdout.should match(/^warn\s+registration\s+could not ask Launch Services/m)
-
-      sandbox.install_app(nil)
-      SpecHelper.run(sandbox, ["doctor"]).stdout.should match(/^FAIL\s+installed app\s+Trellis\.app carries no build commit/m)
-    end
-  end
-
-  it "fails a missing app or CLI, and an app that is a link into a build" do
-    SpecHelper.sandbox do |sandbox|
-      sandbox.write_manifest
-      result = SpecHelper.run(sandbox, ["doctor"])
-      result.stdout.should match(/^FAIL\s+installed app\s+.*Trellis\.app is missing/m)
-      result.stdout.should match(/^FAIL\s+installed cli\s+.*bin\/trellis is missing/m)
-      result.stdout.should_not contain("app signer")
-
-      build = sandbox.root / "build" / "Trellis.app"
-      Dir.mkdir_p(build)
-      Dir.mkdir_p(sandbox.applications)
-      File.symlink(build, sandbox.applications / "Trellis.app")
-      SpecHelper.run(sandbox, ["doctor"]).stdout.should match(/^FAIL\s+installed app\s+.*Trellis\.app is a link to .*build\/Trellis\.app, not an installed copy/m)
-    end
-  end
-
-  it "warns, without failing, when there is no install record or it is unreadable" do
-    SpecHelper.sandbox do |sandbox|
-      result = SpecHelper.run(sandbox, ["doctor"])
-      result.exit_code.should eq(0)
-      result.stdout.should match(/^warn\s+install\s+no install record at .*installed-manifest\.json; `trellis update`/m)
-      result.stdout.should_not contain("installed app")
-      SpecHelper.run(sandbox, ["doctor", "--json"]).json["install"]["manifest"].raw.should be_nil
-
-      File.write(sandbox.root / "installed-manifest.json", "{")
-      SpecHelper.run(sandbox, ["doctor"]).stdout.should match(/^warn\s+install\s+unreadable install record/m)
-    end
-  end
-
-  it "fails on an invalid config" do
+  it "fail on an invalid config" do
     SpecHelper.sandbox do |sandbox|
       sandbox.write_config("version: 2\n")
-      result = SpecHelper.run(sandbox, ["doctor", "--json"])
+      result = SpecHelper.run(sandbox, ["doctor-own-checks", "0"])
       result.exit_code.should eq(1)
-      result.json["config"]["valid"].should eq(false)
+      result.stdout.should match(/^off  the config at .*config\.json is invalid: /m)
     end
   end
 
-  it "reports the app's version and Accessibility when it answers" do
+  it "report the app's version and Accessibility when it answers" do
     SpecHelper.sandbox do |sandbox|
       status = ok(%({"version": "0.0.9", "pid": 99, "accessibility": false, "layout_mode": false, ) +
                   %("config": {"path": "/x", "source": "file", "loaded": true, "error": null}}))
       SpecHelper.with_app(sandbox, {"status" => status}) do |app|
-        result = SpecHelper.run_live(sandbox, app, ["doctor"])
+        result = SpecHelper.run_live(sandbox, app, ["doctor-own-checks", "0"])
         result.exit_code.should eq(1)
-        result.stdout.should match(/warn\s+app\s+running, version 0\.0\.9; this CLI is #{Regex.escape(Trellis::VERSION)}/)
-        result.stdout.should match(/FAIL\s+accessibility\s+not granted/)
+        result.stdout.should match(/^warn Trellis\.app is running, version 0\.0\.9, and this CLI is #{Regex.escape(Trellis::VERSION)}/m)
+        result.stdout.should match(/^off  Accessibility is not granted/m)
       end
     end
   end
 
-  it "warns when the app kept its last good config after a failed reload" do
+  it "warn when the app kept its last good config after a failed reload" do
     SpecHelper.sandbox do |sandbox|
       error = "trellis: the config is invalid\\n  settings.label.linger_ms: must be a whole number from 0 to 3000, got 9000\\n"
       status = ok(%({"version": "#{Trellis::VERSION}", "pid": 99, "accessibility": true, "layout_mode": false, ) +
                   %("config": {"path": "/x", "source": "file", "loaded": true, "state": "loaded", "error": "#{error}"}}))
       SpecHelper.with_app(sandbox, {"status" => status}) do |app|
-        result = SpecHelper.run_live(sandbox, app, ["doctor"])
+        result = SpecHelper.run_live(sandbox, app, ["doctor-own-checks", "0"])
         result.exit_code.should eq(0)
-        result.stdout.should match(/warn\s+app config\s+keeping the last good config; the last reload failed: trellis: /)
+        result.stdout.should match(/^warn Trellis\.app is keeping the last good config; the last reload failed: trellis: /m)
         result.stdout.should contain(
           "the config is invalid; settings.label.linger_ms: must be a whole number from 0 to 3000, got 9000\n")
-
-        json = SpecHelper.run_live(sandbox, app, ["doctor", "--json"])
-        json.exit_code.should eq(0)
-        check = json.json["checks"].as_a.find! { |item| item["name"] == "app config" }
-        check["level"].should eq("warn")
       end
     end
   end
 
-  it "reports the app's config as ok when its last load worked" do
+  it "report the app's config as ok when its last load worked" do
     SpecHelper.sandbox do |sandbox|
       status = ok(%({"version": "#{Trellis::VERSION}", "pid": 99, "accessibility": true, "layout_mode": false, ) +
                   %("config": {"path": "/x", "source": "file", "loaded": true, "state": "loaded", "error": null}}))
       SpecHelper.with_app(sandbox, {"status" => status}) do |app|
-        result = SpecHelper.run_live(sandbox, app, ["doctor"])
+        result = SpecHelper.run_live(sandbox, app, ["doctor-own-checks", "0"])
         result.exit_code.should eq(0)
-        result.stdout.should match(/ok\s+app config\s+loaded\n/)
+        result.stdout.should match(/^ok   Trellis\.app has loaded the config$/m)
       end
+    end
+  end
+end
+
+describe "trellis doctor" do
+  it "refuses --json, naming the commands that have it" do
+    SpecHelper.sandbox do |sandbox|
+      result = SpecHelper.run(sandbox, ["doctor", "--json"])
+      result.exit_code.should eq(2)
+      result.json["code"].should eq("usage")
+      result.stderr.should contain("trellis status --json")
     end
   end
 end
