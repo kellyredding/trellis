@@ -26,8 +26,10 @@ that touches it changes the contract and both sides in the same commit.
 ## Building and checking
 
 ```bash
-make check       # CLI: lint + build + specs
-make app-check   # app: build + smoke
+make check         # CLI: lint + build + specs, and the release scripts' checks
+make app-check     # app: build + smoke
+make install-test  # package ad hoc, then install in a throwaway home
+make full-check    # all three
 ```
 
 - **`make check` does not build the app.** A change touching both sides
@@ -43,6 +45,26 @@ make app-check   # app: build + smoke
 - `fixtures/config.json` and `fixtures/export.json` pin the config export for
   both sides. Never edit them to make one side's check pass.
 
+## ReleaseKit
+
+Packaging, signing, releasing, installing and updating are ReleaseKit's,
+vendored in `vendor/ReleaseKit/`, whose README is its documentation. Trellis
+keeps only its names and hooks: `install.app.sh`, `releasekit.conf`,
+`bin/lib/app.sh`, `bin/lib/signing-env.sh`, and the hooks in `bin/package` and
+`bin/release`.
+
+- **Never edit `vendor/ReleaseKit/` or `install.sh`.** Take a newer kit with
+  its own `bin/vendor`; after an edit to `install.app.sh`, run
+  `vendor/ReleaseKit/bin/assemble`. `make check` fails when either differs.
+- **`trellis update` and the install half of `trellis doctor` are the kit's
+  `releasekit-update`,** reached through its forwarder. Never copy its lines or
+  add a check of the install; `doctor.cr` checks only the config and the app.
+- **Every `xcodebuild` starts behind `vendor/ReleaseKit/bin/clean-env`,** or
+  `make check` names the line: Xcode saves the environment it is given.
+- **`install.sh` is read from `main`** by every installed Trellis, and refuses
+  a release without `releasekit-update`. So a change to it goes live when
+  `main` moves, before the release that move is for.
+
 ## Signing and the Accessibility permission
 
 macOS ties the Accessibility grant to the app's signature. **Never sign ad
@@ -51,16 +73,18 @@ package path (`trellis update --local`), not a symlink
 to an Xcode build, or each rebuild can silently revoke the grant and ⌃S stops
 working with no error. Releases are signed with one self-signed identity (its
 certificate's common name is `Trellis Release Signing`) kept in 1Password,
-which Kelly approves. Agents never run `bin/signing-identity create`; Kelly
-does.
+whose use the maintainer approves, and `certificates/release.der` is its public
+certificate, which pins every package, release and install to it. **Never
+change the pin, the bundle identifier or the install path:** each costs every
+installed Trellis its permission. Agents never run
+`bin/signing-identity create`.
 
 Signing reads the identity's 1Password account and item from
 `TRELLIS_SIGNING_OP_ACCOUNT` and `TRELLIS_SIGNING_OP_ITEM` (`op://VAULT/ITEM`),
 which a maintainer sets in their own shell profile. **Neither has a default,
 and none may be added**: this public repository names no account, vault or
-item. Without them `bin/package` (signing with op), `bin/release`,
-`sign-app.sh op` and `bin/signing-identity` refuse with exit 2 before doing
-any work. Specs use placeholder values only (`op://<vault>/<item>`).
+item. Without them `bin/package` (signing with op), `bin/release` and
+`bin/signing-identity` refuse with exit 2 before doing any work.
 
 ## When something's wrong
 

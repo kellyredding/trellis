@@ -32,26 +32,28 @@ and add the binding you liked.
 ## Install
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/kellyredding/trellis/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/kellyredding/trellis/HEAD/install.sh | bash
 ```
 
 macOS 15 or later, on Apple Silicon or Intel. On first launch, grant Trellis
 Accessibility permission in System Settings → Privacy & Security.
 
-Then `trellis doctor` reports the install, including the release it came from.
+Then `trellis doctor` checks the install, the config and the running app.
 
 ## Update
 
 ```bash
 trellis update                   # the latest release
-trellis update --version 0.1.0   # a particular release
+trellis update --version X.Y.Z   # a particular release, later than 0.2.3
 trellis update --preview         # what would change, changing nothing
 ```
 
-An update replaces `~/.trellis/bin/trellis` and `~/Applications/Trellis.app`
-and never restarts the app: a running Trellis keeps the old build until you
-restart it. The Accessibility permission carries over, because every release
-is signed with the same identity.
+An update replaces `~/.trellis/bin` and `~/Applications/Trellis.app`, leaves
+your config alone, and never restarts the app: a running Trellis keeps the old
+build, and the update ends by telling you to restart it. The Accessibility
+permission and launch at login carry over, because every release has the same
+identifier, place and signing identity. If `trellis update` can't run, the
+install command above mends it.
 
 ## Using the CLI
 
@@ -64,7 +66,7 @@ trellis bind c centred               # ⌃S c now centres the focused window
 trellis resolve "l l"                # what a chord does, and whether it waits
 ```
 
-Every command except `update` takes `--json`.
+Every command except `update` and `doctor` takes `--json`.
 
 ## Config
 
@@ -103,12 +105,26 @@ The file is strict JSON. Edit it with the CLI, or by hand followed by
 ## Development
 
 ```bash
-make check       # CLI gate: lint, build, specs
-make app-check   # app gate: build and the sandboxed smoke check
-make icon        # redraw the app icon
+make check         # CLI gate: lint, build, specs, the release scripts' checks
+make app-check     # app gate: build and the sandboxed smoke check
+make install-test  # package the checkout and install it in a throwaway home
+make full-check    # all three
+make icon          # redraw the app icon
 ```
 
 `make check` does not build the app; a change touching both needs both.
+
+Packaging, signing, releasing, installing and updating are
+[ReleaseKit](https://github.com/kellyredding/ReleaseKit)'s, vendored in
+`vendor/ReleaseKit/` and never edited there. Trellis keeps its names and hooks:
+
+| File | What it holds |
+|---|---|
+| `install.app.sh` | the names the installer shares, and its last line; run `vendor/ReleaseKit/bin/assemble` after an edit, which writes `install.sh` |
+| `releasekit.conf` | the choices that differ from the kit's defaults |
+| `bin/lib/app.sh`, `bin/lib/signing-env.sh` | the names packaging and signing need |
+| `bin/package`, `bin/release` | the build, and the checks a release runs |
+| `certificates/release.der` | the public certificate every release is signed with, which `install.sh` holds an archive to |
 
 `trellis update --local [PATH]` installs a checkout, uncommitted changes
 included: it runs that checkout's `bin/package --local`, then its

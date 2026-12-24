@@ -19,7 +19,7 @@ config from `config/starter.json`, both read at compile time.
 
 ## Commands
 
-Every command except `update` takes `--json`. On failure the message goes to
+Every command except `update` and `doctor` takes `--json`. On failure the message goes to
 stderr, and with `--json` the failure is also printed on stdout as
 `{"ok": false, "error", "code", …}`.
 
@@ -39,27 +39,23 @@ ordered list; `bindings list` prints the bindings under their groups.
 (`--margin-right 0.05`) and gaps in points (`--gap 10`, or `--gap-x` and
 `--gap-y`); `regions list|show` print gaps with their unit (`10 pt`).
 
-**Health:** `doctor`, `version`, `update`. `doctor` also reports the install
-record `install.sh` leaves at `~/.trellis/installed-manifest.json`, and checks
-the installed app's build commit and signer, the installed CLI's checksum,
-and which copies of Trellis.app Launch Services knows against it.
-`TRELLIS_APPLICATIONS_DIR` and `TRELLIS_LSREGISTER` exist for its specs only.
+**Health:** `doctor`, `version`, `update`. `doctor` first runs ReleaseKit's
+check of the install against the record `install.sh` leaves at
+`~/.trellis/installed-manifest.json`, then its own checks of the config and
+the running app. For JSON, use `trellis status --json` and
+`trellis config validate --json`.
 
 Run `trellis <command> --help` for each command's options.
 
 ## Updating
 
-`trellis update` downloads `install.sh` from the repository's `main` branch
-and runs it, which installs the latest GitHub release; `--version X.Y.Z`
-installs that release, and `--preview` and `--force` pass through to
-`install.sh`. `trellis update --local [PATH]` packages a checkout (PATH, else
-the repository the working directory is in) with its `bin/package --local`,
-which signs through 1Password, and installs the archive with that checkout's
-`install.sh --from`. Signing needs `TRELLIS_SIGNING_OP_ACCOUNT` and
-`TRELLIS_SIGNING_OP_ITEM` (`op://<vault>/<item>`) set in your own shell
-profile; without them the packager refuses with exit 2. Neither restarts the app; a running Trellis keeps the
-old build until it is restarted. `update` has no `--json` output, and when
-the installer or the packager fails it exits with that program's exit code.
+`trellis update` hands every word after it to `releasekit-update`, a helper
+each release installs beside `trellis` in `~/.trellis/bin`, and exits with its
+status; `trellis update help` prints its options. `doctor` starts the same
+way. Both go through ReleaseKit's forwarder
+(`vendor/ReleaseKit/scripts/update-forward.sh`), embedded when `trellis` is
+built, so a build in a checkout, with no helper beside it, says so and exits 1.
+`make forwarder-test` at the repository's root holds both to it.
 
 ## Exit codes
 
