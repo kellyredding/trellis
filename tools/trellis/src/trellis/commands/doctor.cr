@@ -50,9 +50,20 @@ module Trellis
       def own_checks(status : Int32) : Int32
         checks = config_checks + app_checks
         STDOUT.puts
-        checks.each { |check| STDOUT.puts "#{check.level.to_s.downcase.ljust(4)} #{check.text}" }
+        checks.each { |check| STDOUT.puts "#{check.level.to_s.downcase.ljust(4)} #{tilde(check.text)}" }
         return status unless status.zero?
         checks.any?(&.level.off?) ? ExitCode::FAILED : ExitCode::OK
+      end
+
+      # Whole paths only, as in ReleaseKit's `said`: a folder whose name starts
+      # like HOME's isn't HOME, nor is a backup's copy of it.
+      private def tilde(text : String) : String
+        home = ENV["HOME"]?.try(&.rstrip('/'))
+        return text unless home && home.starts_with?('/')
+        homes = [home]
+        homes << File.realpath(home) if File.directory?(home)
+        paths = (homes.uniq - ["/"]).sort_by { |path| -path.size }.join('|') { |path| Regex.escape(path) }
+        text.gsub(/(?<![\p{L}\p{M}\p{N}._~\/)-])(?:#{paths})(?=\/|$|[\n,;:)'"])/, "~")
       end
 
       private def config_checks : Array(Check)

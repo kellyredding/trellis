@@ -309,6 +309,32 @@ describe "trellis doctor's own checks" do
     end
   end
 
+  it "print ~ for HOME, as given and with its links resolved" do
+    SpecHelper.sandbox do |sandbox|
+      home = sandbox.root / "home"
+      link = sandbox.root / "link"
+      Dir.mkdir_p((home / "dotfiles").to_s)
+      File.write((home / "dotfiles" / "trellis.json").to_s, %({"version": 1}))
+      File.symlink((home / "dotfiles" / "trellis.json").to_s, (home / "config.json").to_s)
+      File.symlink(home.to_s, link.to_s)
+
+      result = SpecHelper.run(sandbox, ["doctor-own-checks", "0"],
+        {"HOME" => link.to_s, "TRELLIS_CONFIG" => (link / "config.json").to_s} of String => String?)
+
+      result.stdout.should match(/^ok   the config is at ~\/config\.json -> ~\/dotfiles\/trellis\.json$/m)
+      result.stdout.should_not contain(home.to_s)
+      result.stdout.should_not contain(link.to_s)
+    end
+  end
+
+  it "leave a path whose folder only starts with HOME's name" do
+    SpecHelper.sandbox do |sandbox|
+      result = SpecHelper.run(sandbox, ["doctor-own-checks", "0"],
+        {"HOME" => sandbox.root.to_s.rchop} of String => String?)
+      result.stdout.should contain("the config is at #{sandbox.config} ")
+    end
+  end
+
   it "keep the install check's status when it isn't 0" do
     SpecHelper.sandbox do |sandbox|
       SpecHelper.run(sandbox, ["doctor-own-checks", "130"]).exit_code.should eq(130)
