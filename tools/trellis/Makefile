@@ -1,5 +1,8 @@
 .PHONY: build install clean test lint format check dev
 
+# A cache per checkout, so two spec runs at once can't swap spec programs.
+export CRYSTAL_CACHE_DIR ?= $(CURDIR)/build/crystal-cache
+
 TRELLIS_ROOT ?= $(HOME)/.trellis
 BINDIR       ?= $(TRELLIS_ROOT)/bin
 LINKDIR      ?= $(HOME)/.local/bin
