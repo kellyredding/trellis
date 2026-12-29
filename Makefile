@@ -70,11 +70,12 @@ format: cli-format
 # checks, and `app-check` the app's; a change touching both sides needs both.
 # Each records a pass on a clean tree, which a release of that tree then trusts.
 #
-# The dev CLI is built first, as a recipe line and never a prerequisite, which
-# make -j would start beside the checks that run it.
+# forwarder-test runs the dev binary cli-test builds beside the specs, so it is
+# a recipe line after them and never a prerequisite, which make -j would start
+# beside that build.
 check: audit
-	$(MAKE) cli-dev
-	@vendor/ReleaseKit/bin/side-by-side cli-lint cli-test releasekit-check wiring-check forwarder-test
+	@vendor/ReleaseKit/bin/side-by-side cli-lint cli-test releasekit-check wiring-check
+	@$(MAKE) --no-print-directory forwarder-test
 	@$(RK_GATE_PASSED) cli-check releasekit-check wiring-check forwarder-test
 
 app-check:

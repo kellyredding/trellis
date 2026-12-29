@@ -8,6 +8,8 @@ BINDIR       ?= $(TRELLIS_ROOT)/bin
 LINKDIR      ?= $(HOME)/.local/bin
 BUILDDIR     ?= build
 
+SPEC_PROCESSES ?= 4
+
 # ReleaseKit's test marker, as in the root Makefile, for a make run here.
 export RK_SANDBOX = 1
 
@@ -16,8 +18,13 @@ export RK_SANDBOX = 1
 # bin/package sets it from RK_MIN_MACOS, and that wins.
 export MACOSX_DEPLOYMENT_TARGET ?= 15.0
 
+# The specs as several processes side by side, through ReleaseKit's runner. The
+# integration specs run the built binary as a subprocess, so `dev` is built
+# beside the specs' own build. One file alone: `make dev`, then
+# `crystal spec spec/integration/live_spec.cr`, with a CRYSTAL_CACHE_DIR of its
+# own if another run may be going, since `crystal spec` builds into the cache.
 test:
-	crystal spec
+	../../vendor/ReleaseKit/bin/spec-split --processes $(SPEC_PROCESSES) --beside dev --tmpdir /tmp
 
 lint:
 	crystal tool format --check src spec
@@ -25,9 +32,7 @@ lint:
 format:
 	crystal tool format src spec
 
-# `dev` before `test`: the integration specs run the built binary as a
-# subprocess, so they have nothing to run until it exists.
-check: lint dev test
+check: lint test
 
 dev:
 	@mkdir -p $(BUILDDIR)
