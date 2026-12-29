@@ -32,6 +32,7 @@ clean: cli-clean app-clean
 # `check` is the CLI's gate and `app-check` the app's; a change touching both
 # sides needs both. Delegated rather than restated, so the steps cannot drift.
 check:  cli-check
+	./scripts/check-disclosure.sh
 dev:    cli-dev
 test:   cli-test
 lint:   cli-lint
