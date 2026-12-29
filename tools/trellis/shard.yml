@@ -5,7 +5,7 @@ description: |
   Trellis app, and reads and writes the layout config.
 
 authors:
-  - Kelly Redding <kelly@kellyredding.com>
+  - Kelly Redding
 
 targets:
   trellis:
