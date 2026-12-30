@@ -99,7 +99,8 @@ item. Without them `bin/package` (signing with op), `bin/release` and
 ## When something's wrong
 
 - The app logs to `~/.trellis/runtime/logs/trellis.log`: leader registration,
-  reloads, each chord and where it placed the window. Read it when diagnosing.
+  reloads, each typed chord and where it placed the window. Read it when
+  diagnosing.
 - A missing Accessibility grant shows as a dimmed menu-bar icon with a "!"
   badge.
 
