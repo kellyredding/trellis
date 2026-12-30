@@ -10,8 +10,8 @@ all: cli-build
 
 # --- Disclosure audit ---
 
-# Refuses personal details in tracked files. A later commit can't undo a leak,
-# so stage new files and run it before committing.
+# Refuses personal details in every file git doesn't ignore. A later commit
+# can't undo a leak, so run it before committing.
 audit:
 	./scripts/check-disclosure.sh
 
@@ -45,10 +45,9 @@ RK_FORWARDER_TEST_ARGS = --app Trellis --doctor tools/trellis/build/trellis
 RK_FULL_CHECK_UNIT = check
 RK_FULL_CHECK_APP = app-check
 RK_FULL_CHECK_INSTALL = install-test
-# Set outside, each has a gate check less than it says: the audit's list and its
-# leave to go without one, the CLI's build folder, one slice of its specs, what
-# the app's build is given.
-RK_GATE_VARIABLES = TRELLIS_DENYLIST TRELLIS_ALLOW_NO_DENYLIST BUILDDIR SPEC_SPLIT RK_CLEAN_KEEP
+# Set outside, each has a gate check less than it says: the CLI's build folder,
+# one slice of its specs, what the app's build is given.
+RK_GATE_VARIABLES = BUILDDIR SPEC_SPLIT RK_CLEAN_KEEP
 
 # bin/package and bin/release source this copy's cores, load no key or approval
 # source of Trellis's own, and take only words that name Trellis.

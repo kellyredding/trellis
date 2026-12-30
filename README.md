@@ -121,6 +121,7 @@ Packaging, signing, releasing, installing and updating are
 | File | What it holds |
 |---|---|
 | `install.app.sh` | the names the installer shares, and its last line; run `vendor/ReleaseKit/bin/assemble` after an edit, which writes `install.sh` |
+| `scripts/check-disclosure.app.sh` | the private details `make audit` refuses, and what is fine; run `vendor/ReleaseKit/bin/assemble` after an edit, which writes `scripts/check-disclosure.sh` |
 | `releasekit.conf` | the choices that differ from the kit's defaults |
 | `bin/lib/app.sh`, `bin/lib/signing-env.sh` | the names packaging and signing need |
 | `bin/package`, `bin/release` | the build, and the checks a release runs |

@@ -36,9 +36,11 @@ make full-check    # check, app-check and install-test
 ```
 
 - **This repository is public,** so the audit (`scripts/check-disclosure.sh`)
-  refuses personal details in git-tracked files: stage, then audit, then
-  commit. Private terms go in `~/.trellis/denylist.txt`; a fresh clone without
-  one sets `TRELLIS_ALLOW_NO_DENYLIST=1`.
+  refuses personal details in every file git doesn't ignore: audit, then
+  commit. Private terms go in `~/.trellis/denylist.txt`, never in a file here;
+  on a machine without that list, `RK_NO_PRIVATE_LIST=1 make check` goes on
+  without it. The shapes it refuses, and what is fine, are in
+  `scripts/check-disclosure.app.sh`.
 - **`make check` does not build the app.** A change touching both sides
   needs both commands.
 - `TrellisApp/project.yml` is the source of truth for the Xcode project,
@@ -54,15 +56,17 @@ make full-check    # check, app-check and install-test
 
 ## ReleaseKit
 
-Packaging, signing, releasing, installing and updating are ReleaseKit's,
-vendored in `vendor/ReleaseKit/`, whose README is its documentation. Trellis
-keeps only its names and hooks: `install.app.sh`, `releasekit.conf`,
-`bin/lib/app.sh`, `bin/lib/signing-env.sh`, the build in `bin/package` and the
-checks a release runs in `bin/release`.
+Packaging, signing, releasing, installing, updating and the audit are
+ReleaseKit's, vendored in `vendor/ReleaseKit/`, whose README is its
+documentation. Trellis keeps only its names and hooks: `install.app.sh`,
+`scripts/check-disclosure.app.sh`, `releasekit.conf`, `bin/lib/app.sh`,
+`bin/lib/signing-env.sh`, the build in `bin/package` and the checks a release
+runs in `bin/release`.
 
-- **Never edit `vendor/ReleaseKit/` or `install.sh`.** Take a newer kit with
-  its own `bin/vendor`; after an edit to `install.app.sh`, run
-  `vendor/ReleaseKit/bin/assemble`. `make check` fails when either differs.
+- **Never edit `vendor/ReleaseKit/`, `install.sh` or
+  `scripts/check-disclosure.sh`.** Take a newer kit with its own `bin/vendor`;
+  after an edit to `install.app.sh` or `scripts/check-disclosure.app.sh`, run
+  `vendor/ReleaseKit/bin/assemble`. `make check` fails when any of them differs.
 - **`trellis update` and the install half of `trellis doctor` are the kit's
   `releasekit-update`,** reached through its forwarder. Never copy its lines or
   add a check of the install; `doctor.cr` checks only the config and the app.
