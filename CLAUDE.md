@@ -28,12 +28,17 @@ that touches it changes the contract and both sides in the same commit.
 ## Building and checking
 
 ```bash
-make check         # CLI: lint + build + specs, and the release scripts' checks
+make check         # audit, CLI lint + build + specs, the release scripts' checks
+make audit         # the audit alone
 make app-check     # app: build + smoke
 make install-test  # package ad hoc, then install in a throwaway home
-make full-check    # all three
+make full-check    # check, app-check and install-test
 ```
 
+- **This repository is public,** so the audit (`scripts/check-disclosure.sh`)
+  refuses personal details in git-tracked files: stage, then audit, then
+  commit. Private terms go in `~/.trellis/denylist.txt`; a fresh clone without
+  one sets `TRELLIS_ALLOW_NO_DENYLIST=1`.
 - **`make check` does not build the app.** A change touching both sides
   needs both commands.
 - `TrellisApp/project.yml` is the source of truth for the Xcode project,
@@ -63,6 +68,9 @@ keeps only its names and hooks: `install.app.sh`, `releasekit.conf`,
   add a check of the install; `doctor.cr` checks only the config and the app.
 - **Every `xcodebuild` starts behind `vendor/ReleaseKit/bin/clean-env`,** or
   `make check` names the line: Xcode saves the environment it is given.
+- **Every run of `bin/release` audits,** a dry run too, with
+  `~/.trellis/denylist.txt`, and nothing waives it. It won't check or package
+  with a variable set that `RK_GATE_VARIABLES` in the `Makefile` names.
 - **`install.sh` is read from `main`** by every installed Trellis, and refuses
   a release without `releasekit-update`. So a change to it goes live when
   `main` moves, before the release that move is for.
@@ -99,8 +107,9 @@ item. Without them `bin/package` (signing with op), `bin/release` and
 
 - Launch Trellis.app or move windows unless asked. Reading (`trellis
   windows`, `screens`, `status`) is always fine.
-- Touch `~/.trellis` from specs or checks: every path has an environment
-  override (`TRELLIS_ROOT`, `TRELLIS_CONFIG`, `TRELLIS_RUNTIME_DIR`,
-  `TRELLIS_SOCKET`, `TRELLIS_BINARY`).
+- Touch `~/.trellis` from specs or checks, but for the audit reading its
+  denylist: every path has an environment override (`TRELLIS_ROOT`,
+  `TRELLIS_CONFIG`, `TRELLIS_RUNTIME_DIR`, `TRELLIS_SOCKET`,
+  `TRELLIS_BINARY`).
 - Commit anyone's personal layouts. The repository ships only
   `config/starter.json`; personal configs live outside it.

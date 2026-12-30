@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Releases Trellis over ReleaseKit's release-core.sh (vendor/ReleaseKit), which
 # says how it is run (bin/release --help). Trellis's own part: which checks it
-# runs, make check and make app-check, and a line in the release description
+# runs, the disclosure audit on every run, and a line in the release description
 # for those who already have it. A signer with an approval source exports
 # RK_APPROVAL_SOURCE_PATH in their own profile; Trellis names none.
 set -euo pipefail
@@ -12,6 +12,12 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 # Run side by side: one builds under tools/, the other under TrellisApp/.
 # shellcheck disable=SC2034 # read by ReleaseKit's release-core.sh
 RK_RELEASE_GATES="check app-check"
+
+# The audit again, whatever a gate's record or a reused archive spares: its list
+# is outside the tree and may have grown since. Never waived: ReleaseKit doesn't
+# look for RK_GATE_VARIABLES over a reused archive, so both are unset here.
+# shellcheck disable=SC2329 # called by ReleaseKit's release-core.sh
+rk_verify() { env -u TRELLIS_DENYLIST -u TRELLIS_ALLOW_NO_DENYLIST "$root/scripts/check-disclosure.sh"; }
 
 # shellcheck disable=SC2329 # called by ReleaseKit's release-core.sh
 rk_description_preamble() {
