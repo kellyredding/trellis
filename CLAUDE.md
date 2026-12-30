@@ -12,8 +12,10 @@ that touches it changes the contract and both sides in the same commit.
 ## Branches and releases
 
 - Work lands on `development`. Feature branches
-  (`kr/trellis-<feature>NN-<task>`) come off it, and `development`
-  fast-forwards to them (`git merge --ff-only`), rebasing first if it moved.
+  (`kr/trellis-<feature>NN-<task>`) come off it. Land from one with
+  `kr-cli git land`: it rebases if `development` moved, runs the checks, looks
+  through every commit for private details, then fast-forwards `development`
+  and pushes it. Never merge or push it by hand.
 - `main` is the release branch and only ever fast-forwards to
   `development`. Never commit on `main`, not even a version bump.
 - **No pull requests and no review loop** in this repository. That is a
