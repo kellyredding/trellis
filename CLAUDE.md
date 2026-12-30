@@ -57,8 +57,8 @@ make full-check    # check, app-check and install-test
 Packaging, signing, releasing, installing and updating are ReleaseKit's,
 vendored in `vendor/ReleaseKit/`, whose README is its documentation. Trellis
 keeps only its names and hooks: `install.app.sh`, `releasekit.conf`,
-`bin/lib/app.sh`, `bin/lib/signing-env.sh`, and the hooks in `bin/package` and
-`bin/release`.
+`bin/lib/app.sh`, `bin/lib/signing-env.sh`, the build in `bin/package` and the
+checks a release runs in `bin/release`.
 
 - **Never edit `vendor/ReleaseKit/` or `install.sh`.** Take a newer kit with
   its own `bin/vendor`; after an edit to `install.app.sh`, run
