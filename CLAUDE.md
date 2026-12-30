@@ -62,6 +62,13 @@ item. Without them `bin/package` (signing with op), `bin/release`,
 `sign-app.sh op` and `bin/signing-identity` refuse with exit 2 before doing
 any work. Specs use placeholder values only (`op://<vault>/<item>`).
 
+## When something's wrong
+
+- The app logs to `~/.trellis/runtime/logs/trellis.log`: leader registration,
+  reloads, each chord and where it placed the window. Read it when diagnosing.
+- A missing Accessibility grant shows as a dimmed menu-bar icon with a "!"
+  badge.
+
 ## Do not
 
 - Launch Trellis.app or move windows unless asked. Reading (`trellis
