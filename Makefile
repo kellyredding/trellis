@@ -1,4 +1,4 @@
-.PHONY: all audit check build dev test lint format clean icon wiring-check \
+.PHONY: all audit hooks check build dev test lint format clean icon wiring-check \
         cli-build cli-check cli-dev cli-test cli-lint cli-format cli-install cli-clean \
         app-build app-smoke app-check app-release app-clean
 
@@ -14,6 +14,11 @@ all: cli-build
 # can't undo a leak, so run it before committing.
 audit:
 	./scripts/check-disclosure.sh
+
+# Turns on the hooks in .githooks/, which audit each commit and push. Once in
+# each checkout.
+hooks:
+	git config core.hooksPath .githooks
 
 # --- Crystal CLI ---
 

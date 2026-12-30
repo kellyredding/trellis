@@ -110,9 +110,16 @@ make app-check     # app gate: build and the sandboxed smoke check
 make install-test  # package the checkout and install it in a throwaway home
 make full-check    # all three
 make icon          # redraw the app icon
+make hooks         # optional: check each commit and push for private details
 ```
 
 `make check` does not build the app; a change touching both needs both.
+
+`make check` and the hooks look for the maintainer's private words too, on a
+list at `~/.trellis/denylist.txt`. You need no list to build Trellis, and the
+hooks are optional: with none, `RK_NO_PRIVATE_LIST=1` in front of `make check`
+or `git commit` goes on without it. A push through the hooks always needs a
+list, so leave them off if you have none.
 
 Packaging, signing, releasing, installing and updating are
 [ReleaseKit](https://github.com/kellyredding/ReleaseKit)'s, vendored in

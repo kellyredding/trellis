@@ -43,6 +43,8 @@ make full-check    # check, app-check and install-test
   on a machine without that list, `RK_NO_PRIVATE_LIST=1 make check` goes on
   without it. The shapes it refuses, and what is fine, are in
   `scripts/check-disclosure.app.sh`.
+- **Run `make hooks` once in each checkout.** The audit then reads what each
+  commit stages, its message, and every commit, branch and tag a push sends.
 - **`make check` does not build the app.** A change touching both sides
   needs both commands.
 - `TrellisApp/project.yml` is the source of truth for the Xcode project,
